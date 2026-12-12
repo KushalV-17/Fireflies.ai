@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from ..auth import current_user
 from ..database import get_db
 from ..models import ActionItem, Meeting, Participant
 from ..schemas import MeetingCreate, MeetingMetadata, TaskInput
@@ -12,9 +13,9 @@ from ..services.meetings import create_meeting, serialize, task_dict
 router = APIRouter(prefix="/api")
 
 
-def find(db, meeting_id):
+def find(db, meeting_id, user):
     meeting = db.get(Meeting, meeting_id)
-    if not meeting:
+    if not meeting or meeting.owner_id != user.id:
         raise HTTPException(404, "Meeting not found")
     return meeting
 
@@ -26,9 +27,14 @@ def list_meetings(
     date_from: date | None = None,
     date_to: date | None = None,
     sort: str = Query(default="recent", pattern="^(recent|oldest)$"),
+    user=Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    stmt = select(Meeting).options(selectinload(Meeting.participants))
+    stmt = (
+        select(Meeting)
+        .where(Meeting.owner_id == user.id)
+        .options(selectinload(Meeting.participants))
+    )
     if q.strip():
         pattern = "%" + q.strip().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
         stmt = stmt.where(
@@ -51,21 +57,29 @@ def list_meetings(
 
 
 @router.post("/meetings", status_code=201)
-def create(data: MeetingCreate, db: Session = Depends(get_db)):
+def create(data: MeetingCreate, user=Depends(current_user), db: Session = Depends(get_db)):
     try:
-        return serialize(create_meeting(db, data))
+        meeting = create_meeting(db, data)
+        meeting.owner_id = user.id
+        db.commit()
+        return serialize(meeting)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
 
 @router.get("/meetings/{meeting_id}")
-def detail(meeting_id: int, db: Session = Depends(get_db)):
-    return serialize(find(db, meeting_id))
+def detail(meeting_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
+    return serialize(find(db, meeting_id, user))
 
 
 @router.patch("/meetings/{meeting_id}")
-def update(meeting_id: int, data: MeetingMetadata, db: Session = Depends(get_db)):
-    m = find(db, meeting_id)
+def update(
+    meeting_id: int,
+    data: MeetingMetadata,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    m = find(db, meeting_id, user)
     m.title, m.meeting_date = data.title, data.meeting_date.isoformat()
     m.participants = [Participant(name=n) for n in data.participants]
     db.commit()
@@ -73,15 +87,17 @@ def update(meeting_id: int, data: MeetingMetadata, db: Session = Depends(get_db)
 
 
 @router.delete("/meetings/{meeting_id}", status_code=204)
-def delete(meeting_id: int, db: Session = Depends(get_db)):
-    db.delete(find(db, meeting_id))
+def delete(meeting_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
+    db.delete(find(db, meeting_id, user))
     db.commit()
     return Response(status_code=204)
 
 
 @router.post("/meetings/{meeting_id}/action-items", status_code=201)
-def add_task(meeting_id: int, data: TaskInput, db: Session = Depends(get_db)):
-    find(db, meeting_id)
+def add_task(
+    meeting_id: int, data: TaskInput, user=Depends(current_user), db: Session = Depends(get_db)
+):
+    find(db, meeting_id, user)
     task = ActionItem(meeting_id=meeting_id, **data.model_dump())
     db.add(task)
     db.commit()
@@ -89,10 +105,13 @@ def add_task(meeting_id: int, data: TaskInput, db: Session = Depends(get_db)):
 
 
 @router.patch("/action-items/{task_id}")
-def edit_task(task_id: int, data: TaskInput, db: Session = Depends(get_db)):
+def edit_task(
+    task_id: int, data: TaskInput, user=Depends(current_user), db: Session = Depends(get_db)
+):
     task = db.get(ActionItem, task_id)
     if not task:
         raise HTTPException(404, "Action item not found")
+    find(db, task.meeting_id, user)
     for key, value in data.model_dump().items():
         setattr(task, key, value)
     db.commit()
@@ -100,10 +119,11 @@ def edit_task(task_id: int, data: TaskInput, db: Session = Depends(get_db)):
 
 
 @router.delete("/action-items/{task_id}", status_code=204)
-def delete_task(task_id: int, db: Session = Depends(get_db)):
+def delete_task(task_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
     task = db.get(ActionItem, task_id)
     if not task:
         raise HTTPException(404, "Action item not found")
+    find(db, task.meeting_id, user)
     db.delete(task)
     db.commit()
     return Response(status_code=204)

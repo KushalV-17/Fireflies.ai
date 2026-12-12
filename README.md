@@ -153,3 +153,11 @@ The notebook and meeting library were informed by Fireflies' public guides: [Mee
 Local verification on 12 December 2026 covered library search with combined participant/date filters, transcript highlight navigation, transcript-to-player seeking, slider-to-transcript highlighting, play/pause, metadata editing, task creation/editing/completion, reload persistence, and delete confirmation. Eleven backend tests cover CRUD/cascades, sorting and combined filters, reopening the SQLite file, one-time seeding, and malformed imports. Frontend lint, TypeScript production build, and Python lint/format checks pass.
 
 The `/meetings` route is the assignment workspace. The `/` marketing homepage was added on request and links into the workspace. Markdown export is an optional bonus. Summaries and action extraction are deterministic mocks, the media player is a simulated placeholder, and authentication/integrations/team features remain placeholders as permitted by the brief. The design is Fireflies-inspired; exact visual parity with the authenticated product has not been certified. The public source repository is published; a hosted working URL remains a submission task. Container configuration has not been executed in Docker.
+
+### Accounts
+
+Open /signup to create an account, then sign in at /signin. Each account has a private meeting library and a profile showing its name, email, and creation date. Passwords use salted scrypt hashes. Login uses a seven-day HttpOnly session cookie, and signing out revokes the session.
+
+SQLite adds users, login sessions, and meeting ownership automatically at startup. Existing meetings are preserved as unassigned records and are excluded from account libraries. New accounts begin with an empty library. Existing sample records remain available in the database for development.
+
+For HTTPS deployment set COOKIE_SECURE=true, configure CORS_ORIGINS to the exact frontend origin, and expose the frontend and API on the same site for cookie authentication. The local default uses localhost for both services. Sign-in and registration allow 15 attempts per minute per client address in each API process.

@@ -13,6 +13,7 @@ def now():
 class Meeting(Base):
     __tablename__ = "meetings"
     id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     title: Mapped[str] = mapped_column(String(200), index=True)
     meeting_date: Mapped[str] = mapped_column(index=True)
     duration_seconds: Mapped[int]
@@ -76,3 +77,19 @@ class ActionItem(Base):
 class SeedRun(Base):
     __tablename__ = "seed_runs"
     name: Mapped[str] = mapped_column(String(100), primary_key=True)
+
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    password_hash: Mapped[str]
+    created_at: Mapped[str] = mapped_column(default=now)
+
+
+class LoginSession(Base):
+    __tablename__ = "login_sessions"
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    expires_at: Mapped[float]

@@ -1,8 +1,15 @@
 "use client";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import NotebookFrame from "./NotebookFrame";
+import { api } from "@/lib/api";
 import MeetingForm from "./MeetingForm";
 
 type Workspace = {
@@ -21,8 +28,18 @@ export function useWorkspace() {
 export default function Shell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [section, setSection] = useState("My Meetings");
-  const [selection, setSelection] = useState(0);
+  const section = "My Meetings";
+  const [user, setUser] = useState<{ name: string } | null>(null);
+  const [authError, setAuthError] = useState("");
+  useEffect(() => {
+    api<{ name: string }>("/api/auth/me")
+      .then(setUser)
+      .catch((e) => {
+        setAuthError(e.message);
+        router.replace("/signin");
+      });
+  }, [router]);
+  const selection = 0;
   const [searchOpen, setSearchOpen] = useState(false);
   const [create, setCreate] = useState(false);
   const [notice, notify] = useState("");
@@ -32,17 +49,21 @@ export default function Shell({ children }: { children: ReactNode }) {
   function capture() {
     setCreate(true);
   }
+  if (!user)
+    return (
+      <div className="nb">
+        <p>{authError || "Loading your workspace…"}</p>
+      </div>
+    );
   return (
     <NotebookFrame
-      section={section}
-      capture={capture}
-      notify={notify}
-      select={(name) => {
-        setSection(name);
-        setSelection((n) => n + 1);
-        setSearchOpen(false);
-        library();
+      user={user}
+      signout={async () => {
+        await api("/api/auth/signout", { method: "POST" });
+        router.replace("/signin");
+        router.refresh();
       }}
+      capture={capture}
       search={() => {
         setSearchOpen(true);
         library();

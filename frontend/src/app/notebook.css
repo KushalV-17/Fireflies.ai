@@ -882,3 +882,54 @@
   background: #3c332a;
   color: #e7cdb5;
 }
+.nb-links a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 5px;
+}
+.auth-page {
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.auth-card {
+  width: min(400px, 100%);
+  background: #1b1b1d;
+  border: 1px solid #39393c;
+  padding: 28px;
+  border-radius: 12px;
+}
+.auth-card h1 {
+  margin-top: 25px;
+  font-size: 26px;
+}
+.auth-card label {
+  display: grid;
+  gap: 6px;
+  margin: 18px 0;
+}
+.auth-card input {
+  background: #131314;
+  color: #eee;
+  border: 1px solid #454549;
+}
+.auth-card a {
+  color: #b8a9ff;
+}
+.auth-card button {
+  width: 100%;
+}
+.profile-page {
+  padding: 28px;
+  overflow: auto;
+}
+.profile-page dt {
+  color: #aaa;
+  margin-top: 24px;
+}
+.profile-page dd {
+  margin: 6px 0;
+  color: #eee;
+}

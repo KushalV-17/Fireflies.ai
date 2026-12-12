@@ -5,10 +5,17 @@ export async function api<T>(
 ): Promise<T> {
   const res = await fetch(base + path, {
     ...options,
+    credentials: "include",
     headers: { "Content-Type": "application/json", ...options.headers },
     cache: "no-store",
   });
   if (!res.ok) {
+    if (
+      res.status === 401 &&
+      !path.startsWith("/api/auth/") &&
+      typeof window !== "undefined"
+    )
+      window.location.replace("/signin");
     const error = await res.json().catch(() => null);
     throw new Error(
       typeof error?.detail === "string"

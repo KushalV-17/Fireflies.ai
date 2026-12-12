@@ -2,23 +2,14 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-import {
-  Search,
-  Plus,
-  Video,
-  ListFilter,
-  X,
-  Bot,
-  ChevronRight,
-} from "lucide-react";
+import { Search, Plus, Video, ListFilter, X, ChevronRight } from "lucide-react";
 import { useWorkspace } from "./Shell";
-import FredPanel from "./FredPanel";
+
 import { api } from "@/lib/api";
 import { Meeting } from "@/lib/types";
 
 export default function Library() {
-  const { section, searchOpen, setSearchOpen, capture, notify } =
-    useWorkspace();
+  const { section, searchOpen, setSearchOpen, capture } = useWorkspace();
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [people, setPeople] = useState<string[]>([]);
   const [query, setQuery] = useState("");
@@ -31,9 +22,6 @@ export default function Library() {
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  const [shared, setShared] = useState(false);
-  const [mobileFred, setMobileFred] = useState(false);
-  const [fred, setFred] = useState(true);
   useEffect(() => {
     api<Meeting[]>("/api/meetings")
       .then((data) =>
@@ -73,7 +61,7 @@ export default function Library() {
       clearTimeout(timer);
     };
   }, [query, participant, from, to, sort, retry]);
-  const noLocalRecords = shared || section === "Voice Agent Meetings";
+  const noLocalRecords = false;
   const filtered = Boolean(query || participant || from || to);
   function openSearch() {
     setSearchOpen(true);
@@ -83,15 +71,6 @@ export default function Library() {
     <div className="nb-split">
       <section className="nb-library" aria-label={section}>
         <div className="nb-toolbar">
-          <div className="nb-segment">
-            <button aria-pressed={!shared} onClick={() => setShared(false)}>
-              Hosted by me
-            </button>
-            <button aria-pressed={shared} onClick={() => setShared(true)}>
-              Shared with me
-            </button>
-          </div>
-          <i />
           <button
             className="nb-btn"
             aria-expanded={filters}
@@ -108,18 +87,6 @@ export default function Library() {
             }
           >
             <Search />
-          </button>
-          <button
-            className={"nb-btn nb-fred-toggle " + (fred ? "" : "closed")}
-            title="Open Ask Fred"
-            onClick={() => {
-              if (window.matchMedia("(max-width:730px)").matches) {
-                setFred(true);
-                setMobileFred(true);
-              } else setFred(!fred);
-            }}
-          >
-            <Bot />
           </button>
         </div>
         {searchOpen && (
@@ -217,22 +184,14 @@ export default function Library() {
                 ))}
               </div>
               <h2>
-                {shared
-                  ? "No meetings shared with you yet"
-                  : section === "Voice Agent Meetings"
-                    ? "No voice agent meetings yet"
-                    : filtered
-                      ? "No meetings found"
-                      : "Looks like you haven't recorded a meeting yet"}
+                {filtered
+                  ? "No meetings found"
+                  : "Your meeting library is ready"}
               </h2>
               <p>
-                {shared
-                  ? "Meetings shared with you will appear here."
-                  : section === "Voice Agent Meetings"
-                    ? "Voice agent meetings will appear here."
-                    : filtered
-                      ? "Try another search or adjust your filters."
-                      : "Once you record your first meeting with Fireflies, it'll show up right here."}
+                {filtered
+                  ? "Try another search or adjust your filters."
+                  : "Add a transcript to create your first meeting."}
               </p>
               <button className="nb-capture" onClick={capture}>
                 <Plus /> Capture
@@ -259,17 +218,6 @@ export default function Library() {
           )}
         </div>
       </section>
-      {fred && (
-        <FredPanel
-          section={section}
-          mobileOpen={mobileFred}
-          close={() => {
-            setFred(false);
-            setMobileFred(false);
-          }}
-          notify={notify}
-        />
-      )}
     </div>
   );
 }

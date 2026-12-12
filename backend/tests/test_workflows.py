@@ -4,13 +4,14 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import sessionmaker
 
 from app.database import Base, get_db, make_engine
-from app.main import app
+from app.main import app, auth_attempts
 from app.models import ActionItem, Participant, Segment, Summary
 from app.services.transcript import parse_transcript
 
 
 @pytest.fixture
 def client(tmp_path):
+    auth_attempts.clear()
     engine = make_engine(f"sqlite:///{tmp_path / 'test.db'}")
     Base.metadata.create_all(engine)
     factory = sessionmaker(engine, expire_on_commit=False)
@@ -21,6 +22,14 @@ def client(tmp_path):
 
     app.dependency_overrides[get_db] = override
     with TestClient(app) as client:
+        client.post(
+            "/api/auth/signup",
+            json={
+                "name": "Alex Morgan",
+                "email": "alex@example.test",
+                "password": "test-password-123",
+            },
+        )
         yield client, factory
     app.dependency_overrides.clear()
     engine.dispose()
@@ -182,3 +191,55 @@ def test_invalid_import_is_rejected_without_partial_meeting(client, text):
     response = http.post("/api/meetings", json={**PAYLOAD, "transcript": text})
     assert response.status_code == 422
     assert http.get("/api/meetings").json() == []
+
+
+def test_authentication_and_account_isolation(client):
+    http, factory = client
+    first = http.post("/api/meetings", json=PAYLOAD).json()
+    assert http.post("/api/auth/signout").status_code == 204
+    assert http.get("/api/meetings").status_code == 401
+    assert (
+        http.post(
+            "/api/auth/signin",
+            json={"email": "alex@example.test", "password": "incorrect-password"},
+        ).status_code
+        == 401
+    )
+    assert (
+        http.post(
+            "/api/auth/signup",
+            json={
+                "name": "Jamie Reed",
+                "email": "jamie@example.test",
+                "password": "another-password",
+            },
+        ).status_code
+        == 201
+    )
+    assert http.get("/api/auth/me").json()["name"] == "Jamie Reed"
+    assert http.get("/api/meetings").json() == []
+    assert http.get(f"/api/meetings/{first['id']}").status_code == 404
+    assert http.delete(f"/api/meetings/{first['id']}").status_code == 404
+    assert (
+        http.post(
+            "/api/auth/signup",
+            json={
+                "name": "Duplicate",
+                "email": "JAMIE@example.test",
+                "password": "another-password",
+            },
+        ).status_code
+        == 409
+    )
+    assert (
+        http.post("/api/auth/signout", headers={"origin": "https://untrusted.example"}).status_code
+        == 403
+    )
+    assert http.post("/api/auth/signout").status_code == 204
+    assert (
+        http.post(
+            "/api/auth/signin", json={"email": "alex@example.test", "password": "test-password-123"}
+        ).status_code
+        == 200
+    )
+    assert len(http.get("/api/meetings").json()) == 1
