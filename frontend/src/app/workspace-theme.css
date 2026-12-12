@@ -1,0 +1,411 @@
+/* Shared Fireflies homepage palette for the functional workspace. */
+:root {
+  --purple: #a680ff;
+  --purple-dark: #7444de;
+  --ink: #eee5f6;
+  --muted: #aa96b9;
+  --border: #ffffff12;
+  --pale: #281537;
+  --bg: #14091e;
+}
+body {
+  background: var(--bg);
+}
+.sidebar {
+  background: #1b0d26;
+  border-color: #ffffff0c;
+}
+.sidebar .brand {
+  padding-left: 9px;
+  padding-right: 0;
+}
+.sidebar .fireflies-brand {
+  font-size: 24px;
+}
+.workspace {
+  background: #ffffff03;
+  color: #e7daef;
+  border-color: #ffffff12;
+}
+.workspace-avatar {
+  color: #c7a7fa;
+  background: #59377b44;
+  border-color: #82519d3b;
+}
+.workspace small,
+.profile small {
+  color: #a38bae;
+}
+.nav-caption {
+  color: #8d749b;
+}
+nav a,
+nav button {
+  color: #ac96bb;
+}
+nav .selected {
+  background: #6a3b9235;
+  color: #d1b0fa;
+}
+nav a:hover,
+nav button:hover {
+  background: #8b57b21a;
+}
+.workspace-note {
+  background: linear-gradient(130deg, #40215866, #271334);
+  border-color: #8153a32e;
+  color: #bd94e0;
+}
+.workspace-note p {
+  color: #ab8dbe;
+}
+.workspace-note span {
+  color: #9671ab;
+}
+.help {
+  color: #a48cb2;
+}
+.profile {
+  color: #d7c3e5;
+}
+.purple {
+  background: #4a2d68;
+  color: #d7b3ff;
+}
+.avatar {
+  border-color: #21112e;
+}
+.color-0 {
+  background: #543365;
+  color: #e1b7f5;
+}
+.color-1 {
+  background: #2b4258;
+  color: #afd4e9;
+}
+.color-2 {
+  background: #583f3e;
+  color: #e9c0a6;
+}
+.topbar {
+  background: #170b21;
+  border-color: #ffffff0b;
+  color: #8c739b;
+}
+.topbar strong {
+  color: #d8c4e5;
+}
+.demo-badge {
+  color: #aa91ba;
+}
+.demo-badge > span,
+.transcribed > span {
+  background: #aa8cca;
+}
+.eyebrow {
+  color: #a381ba;
+}
+.primary {
+  color: #fff;
+  background: linear-gradient(180deg, #9567ef, #7137db);
+  border-color: #ab85ed99;
+  box-shadow:
+    inset 0 1px 3px #d7bafc42,
+    0 4px 15px #0002;
+}
+.primary:hover {
+  color: white;
+  background: linear-gradient(180deg, #a576ff, #8040e9);
+}
+.secondary {
+  background: #ffffff05;
+  border-color: #ffffff17;
+  color: #cbb6dc;
+}
+.secondary:hover {
+  background: #8e5db31c;
+  border-color: #8e5db35c;
+}
+.heading-dot {
+  color: #c0a0ed;
+}
+.welcome {
+  border-color: #9563bc33;
+  background:
+    radial-gradient(ellipse at 85% 40%, #6a329644, transparent 65%),
+    linear-gradient(110deg, #281336, #22112f);
+}
+.welcome h2 {
+  color: #f1e6fc;
+}
+.welcome p {
+  color: #af94c1;
+}
+.pill {
+  color: #b38dc9;
+}
+.welcome button {
+  color: #c3a0e5;
+}
+.orbit {
+  border-color: #a363cc1c;
+}
+.art-card {
+  background: #251230e6;
+  border-color: #a06ac638;
+  box-shadow: 0 12px 25px #0002;
+}
+.art-label {
+  color: #c1a0dc;
+}
+.art-line {
+  background: #ad80c91c;
+}
+.art-check {
+  color: #b492cd;
+}
+.wave {
+  color: #bd8be5;
+}
+.floating-star {
+  color: #bc8edd;
+}
+.section-row {
+  border-color: #ffffff0e;
+}
+.active-tab {
+  color: #c5a1f2;
+  border-color: #b085e9;
+}
+.active-tab span {
+  background: #56327766;
+  color: #d6b9f4;
+}
+.search-input {
+  background: #21122c;
+  border-color: #ffffff13;
+  color: #9e80b1;
+}
+.search-input input {
+  color: #dcc9e9;
+}
+input,
+textarea,
+select {
+  color: #dfcfea;
+  background: #21122d;
+  border-color: #ffffff18;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #8d739f;
+}
+select option {
+  background: #21122d;
+  color: #dfcfea;
+}
+.toolbar select {
+  background: #21122c;
+}
+.filter-panel {
+  background: #22112e;
+}
+.meeting-card {
+  background: linear-gradient(135deg, #281631, #1f102b);
+  border-color: #ffffff10;
+}
+.meeting-card:hover {
+  background: linear-gradient(135deg, #321c42, #251330);
+  border-color: #aa76d248;
+  box-shadow: 0 7px 25px #0002;
+}
+.meeting-icon {
+  background: #71439025;
+  color: #b389d2;
+  border: 1px solid #9562ba22;
+}
+.tone-1 {
+  background: #35567c25;
+  color: #90aace;
+  border-color: #5278a522;
+}
+.tone-2 {
+  background: #82523a25;
+  color: #c5a28b;
+  border-color: #a77b5c22;
+}
+.transcribed {
+  background: #ffffff03;
+  color: #a78ab9;
+}
+.card-arrow {
+  color: #8c6a9e;
+}
+.meeting-card h3 {
+  color: #e3d2ef;
+}
+.meeting-meta {
+  color: #ac91bb;
+}
+.card-divider {
+  border-color: #ffffff0b;
+}
+.card-bottom {
+  color: #9e81b1;
+}
+.view-notes {
+  color: #bd98d7;
+}
+.library-footer {
+  color: #81658f;
+}
+.modal {
+  background: #23122f;
+  border-color: #8f60ab45;
+  color: #eadcf4;
+  box-shadow: 0 30px 80px #0007;
+}
+.modal::backdrop {
+  background: #09000f99;
+}
+.icon-tile {
+  background: #7645a334;
+  color: #c6a0eb;
+}
+.modal label.upload {
+  border-color: #80579d;
+  color: #c8a1e8;
+}
+.modal-actions {
+  border-color: #ffffff10;
+}
+.hint {
+  color: #a58bb6;
+}
+.error {
+  color: #f2a2b2;
+}
+.toast {
+  background: #34203f;
+  color: #e5d4ef;
+  border: 1px solid #9464b844;
+}
+.mobile-bar {
+  background: #1b0d26;
+  border-color: #ffffff10;
+}
+.mobile-bar strong {
+  color: #c5a0ea;
+}
+.detail-meta {
+  color: #b296c2;
+}
+.player {
+  border-color: #8758a43d;
+  background: linear-gradient(110deg, #321941, #281234);
+}
+.player-art strong {
+  color: #d2b4e9;
+}
+.player-art small {
+  color: #ac8fbf;
+}
+.player-art > span {
+  color: #bc90e0;
+}
+.player-wave {
+  color: #9d6bbb;
+}
+.player-controls {
+  background: #160a2266;
+  color: #bd9ed0;
+}
+.speed {
+  border-color: #8659a340;
+}
+.panel {
+  background: #1e1029;
+  border-color: #ffffff10;
+}
+.panel-header {
+  border-color: #ffffff0d;
+}
+.panel-header svg {
+  color: #bd91e5;
+}
+.mock-label {
+  color: #c09cd6;
+  background: #7c4a9b20;
+}
+.overview {
+  color: #bba2cb;
+}
+.topics > span {
+  color: #c3a0da;
+  background: #8c5bad14;
+  border-color: #8c5bad29;
+}
+.chapters button > span {
+  color: #c09bda;
+  background: #69418a25;
+}
+.chapters svg {
+  color: #ab82c4;
+}
+.panel-section-title > span {
+  color: #ab88bf;
+}
+.task {
+  border-color: #ffffff0a;
+}
+.task p {
+  color: #cfb9de;
+}
+.task-assignee {
+  color: #bc98d5;
+  background: #764c9920;
+}
+.task > button {
+  color: #ae87c4;
+}
+.task p.completed {
+  color: #8c709d;
+}
+.transcript-search {
+  border-color: #ffffff12;
+  color: #a17cb8;
+}
+.transcript-search input {
+  background: transparent;
+  color: #dbc5eb;
+}
+.transcript-lines {
+  scrollbar-color: #4c2c61 #1e1029;
+}
+.segment:hover {
+  background: #6e42901c;
+}
+.active-segment {
+  background: #69428e24 !important;
+  border-color: #9460b333;
+}
+.segment-text {
+  color: #b69bc8;
+}
+.segment-header strong {
+  color: #e0c9ef;
+}
+.segment-header time {
+  color: #ab7fc3;
+}
+.segment mark {
+  background: #9b6b3b66;
+  color: #ffdfa8;
+}
+.delete {
+  background: #a74862;
+  border-color: #a74862;
+}
+.empty {
+  color: #bda2ce;
+}
