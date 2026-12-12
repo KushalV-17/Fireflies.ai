@@ -19,7 +19,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [notice, setNotice] = useState("");
   const [open, setOpen] = useState(false);
-  if (pathname === "/") return <>{children}</>;
+  if (pathname === "/" || pathname === "/meetings") return <>{children}</>;
   return (
     <>
       <aside className={`sidebar ${open ? "open" : ""}`}>

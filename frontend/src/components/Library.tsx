@@ -5,15 +5,14 @@ import { useRouter } from "next/navigation";
 import {
   Search,
   Plus,
-  CalendarDays,
-  Clock3,
-  ArrowUpRight,
-  ChevronRight,
   Video,
-  SlidersHorizontal,
-  NotebookText,
-  Users,
+  ListFilter,
+  X,
+  Bot,
+  ChevronRight,
 } from "lucide-react";
+import NotebookFrame from "./NotebookFrame";
+import FredPanel from "./FredPanel";
 import { api } from "@/lib/api";
 import { Meeting } from "@/lib/types";
 import MeetingForm from "./MeetingForm";
@@ -31,6 +30,12 @@ export default function Library() {
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const [section, setSection] = useState("My Meetings");
+  const [shared, setShared] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileFred, setMobileFred] = useState(false);
+  const [fred, setFred] = useState(true);
+  const [notice, setNotice] = useState("");
   const router = useRouter();
   useEffect(() => {
     api<Meeting[]>("/api/meetings")
@@ -39,7 +44,7 @@ export default function Library() {
       )
       .catch(() => {});
     if (new URLSearchParams(window.location.search).has("focus"))
-      input.current?.focus();
+      requestAnimationFrame(() => setSearchOpen(true));
   }, []);
   useEffect(() => {
     let active = true;
@@ -71,241 +76,237 @@ export default function Library() {
       clearTimeout(timer);
     };
   }, [query, participant, from, to, sort, retry]);
+  const noLocalRecords = shared || section === "Voice Agent Meetings";
+  const filtered = Boolean(query || participant || from || to);
+  function selectSection(name: string) {
+    setSection(name);
+    setShared(false);
+    setQuery("");
+    setParticipant("");
+    setFrom("");
+    setTo("");
+  }
+  function openSearch() {
+    setSearchOpen(true);
+    input.current?.focus();
+  }
   return (
-    <>
-      <header className="topbar">
-        <span>
-          Workspace <ChevronRight size={14} /> <strong>My meetings</strong>
-        </span>
-        <span className="demo-badge">
-          <span /> Personal workspace
-        </span>
-      </header>
-      <div className="page library">
-        <div className="page-heading">
-          <div>
-            <div className="eyebrow">YOUR MEETING WORKSPACE</div>
-            <h1>
-              My meetings<span className="heading-dot">.</span>
-            </h1>
-            <p className="muted">
-              Less note-taking. More being in the conversation.
-            </p>
-          </div>
-          <button className="primary" onClick={() => setCreate(true)}>
-            <Plus size={18} /> Add meeting
-          </button>
-        </div>
-        <section className="welcome">
-          <div>
-            <span className="pill">A SPACE FOR EVERY CONVERSATION</span>
-            <h2>
-              Your conversations.
-              <br />
-              Remembered.
-            </h2>
-            <p>
-              Find the big ideas, the small details, and everything
-              <br className="desktop-break" /> you need to move forward. All in
-              one place.
-            </p>
-            <button onClick={() => setCreate(true)}>
-              Bring in a transcript <ArrowUpRight size={16} />
-            </button>
-          </div>
-          <div className="welcome-art" aria-hidden="true">
-            <div className="orbit one" />
-            <div className="orbit two" />
-            <div className="art-card">
-              <span className="art-label">✳ Meeting captured</span>
-              <div className="wave">▂ ▅ ▃ ▇ ▄ ▆ ▃ ▅ ▇ ▄ ▂ ▅ ▃ ▆ ▄ ▂</div>
-              <div className="art-line" />
-              <div className="art-line short" />
-              <div className="art-check">✓ &nbsp; Next steps, sorted</div>
-            </div>
-            <span className="floating-star">✦</span>
-          </div>
-        </section>
-        <div className="section-row">
-          <div className="tabs">
-            <span className="active-tab">
-              All meetings <span>{meetings.length}</span>
-            </span>
-          </div>
-          <span className="subtle">
-            <NotebookText size={15} /> Your meeting library
-          </span>
-        </div>
-        <div className="toolbar">
-          <div className="search-input">
-            <Search size={18} />
-            <input
-              id="meeting-search"
-              ref={input}
-              aria-label="Search meetings"
-              placeholder="Search by meeting title or participant"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            {query && (
-              <button aria-label="Clear search" onClick={() => setQuery("")}>
-                ×
+    <NotebookFrame
+      section={section}
+      select={selectSection}
+      capture={() => setCreate(true)}
+      search={openSearch}
+      notify={setNotice}
+    >
+      <div className="nb-split">
+        <section className="nb-library" aria-label={section}>
+          <div className="nb-toolbar">
+            <div className="nb-segment">
+              <button aria-pressed={!shared} onClick={() => setShared(false)}>
+                Hosted by me
               </button>
-            )}
-          </div>
-          <button
-            className={`secondary ${filters ? "filter-active" : ""}`}
-            onClick={() => setFilters(!filters)}
-          >
-            <SlidersHorizontal size={16} /> Filters
-            {(participant || from || to) && " •"}
-          </button>
-          <select
-            aria-label="Sort meetings"
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-          >
-            <option value="recent">Newest first</option>
-            <option value="oldest">Oldest first</option>
-          </select>
-        </div>
-        {filters && (
-          <div className="filter-panel">
-            <label>
-              Participant
-              <select
-                value={participant}
-                onChange={(e) => setParticipant(e.target.value)}
-              >
-                <option value="">All participants</option>
-                {people.map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              From
-              <input
-                type="date"
-                value={from}
-                max={to || undefined}
-                onChange={(e) => setFrom(e.target.value)}
-              />
-            </label>
-            <label>
-              To
-              <input
-                type="date"
-                value={to}
-                min={from || undefined}
-                onChange={(e) => setTo(e.target.value)}
-              />
-            </label>
+              <button aria-pressed={shared} onClick={() => setShared(true)}>
+                Shared with me
+              </button>
+            </div>
+            <i />
             <button
-              className="text-button"
+              className="nb-btn"
+              aria-expanded={filters}
+              onClick={() => setFilters(!filters)}
+            >
+              <ListFilter />
+              Filters{(participant || from || to) && " •"}
+            </button>
+            <button
+              className="nb-btn nb-search-toggle"
+              title="Search meetings"
+              onClick={() =>
+                searchOpen ? (setSearchOpen(false), setQuery("")) : openSearch()
+              }
+            >
+              <Search />
+            </button>
+            <button
+              className={"nb-btn nb-fred-toggle " + (fred ? "" : "closed")}
+              title="Open Ask Fred"
               onClick={() => {
-                setParticipant("");
-                setFrom("");
-                setTo("");
+                if (window.matchMedia("(max-width:730px)").matches) {
+                  setFred(true);
+                  setMobileFred(true);
+                } else setFred(!fred);
               }}
             >
-              Reset filters
+              <Bot />
             </button>
           </div>
-        )}
-        <div aria-live="polite">
-          {loading ? (
-            <div className="empty">Loading your meetings…</div>
-          ) : error ? (
-            <div className="empty error">
-              <h3>Couldn’t load your meetings</h3>
-              <p>{error}</p>
+          {searchOpen && (
+            <label className="nb-find">
+              <Search />
+              <input
+                autoFocus
+                ref={input}
+                id="meeting-search"
+                aria-label="Search meetings"
+                placeholder="Search by meeting title or participant"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
               <button
-                className="secondary"
-                onClick={() => setRetry((x) => x + 1)}
+                title="Clear and close search"
+                onClick={() => {
+                  setQuery("");
+                  setSearchOpen(false);
+                }}
               >
-                Try again
+                <X />
               </button>
-            </div>
-          ) : meetings.length === 0 ? (
-            <div className="empty">
-              <NotebookText size={32} />
-              <h3>No meetings found</h3>
-              <p className="muted">
-                Try another search or add your first conversation.
-              </p>
-              <button className="primary" onClick={() => setCreate(true)}>
-                Add meeting
-              </button>
-            </div>
-          ) : (
-            <div className="meeting-grid">
-              {meetings.map((m, i) => (
-                <Link
-                  href={`/meetings/${m.id}`}
-                  key={m.id}
-                  className="meeting-card"
+            </label>
+          )}
+          {filters && (
+            <div className="filter-panel">
+              <label>
+                Sort meetings
+                <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                  <option value="recent">Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                </select>
+              </label>
+              <label>
+                Participant
+                <select
+                  value={participant}
+                  onChange={(e) => setParticipant(e.target.value)}
                 >
-                  <div className="card-top">
-                    <div className={`meeting-icon tone-${i % 3}`}>
-                      <Video size={22} />
-                    </div>
-                    <span className="transcribed">
-                      <span /> Transcribed
-                    </span>
-                    <ChevronRight size={17} className="card-arrow" />
-                  </div>
-                  <h3>{m.title}</h3>
-                  <div className="meeting-meta">
-                    <span>
-                      <CalendarDays size={14} />
-                      {new Date(
-                        m.meeting_date + "T12:00:00",
-                      ).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
-                    </span>
-                    <span>
-                      <Clock3 size={14} />
-                      {Math.ceil(m.duration_seconds / 60)} min
-                    </span>
-                  </div>
-                  <div className="card-divider" />
-                  <div className="card-bottom">
-                    <div className="avatars">
-                      {m.participants.slice(0, 3).map((p, j) => (
-                        <span key={p} className={`avatar color-${j}`} title={p}>
-                          {p
-                            .split(" ")
-                            .map((s) => s[0])
-                            .slice(0, 2)
-                            .join("")}
-                        </span>
-                      ))}
-                    </div>
-                    <span>{m.participants.length} participants</span>
-                    <span className="view-notes">
-                      View notes <ArrowUpRight size={14} />
-                    </span>
-                  </div>
-                </Link>
-              ))}
+                  <option value="">All participants</option>
+                  {people.map((p) => (
+                    <option key={p}>{p}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                From
+                <input
+                  type="date"
+                  value={from}
+                  max={to || undefined}
+                  onChange={(e) => setFrom(e.target.value)}
+                />
+              </label>
+              <label>
+                To
+                <input
+                  type="date"
+                  value={to}
+                  min={from || undefined}
+                  onChange={(e) => setTo(e.target.value)}
+                />
+              </label>
+              <button
+                className="text-button"
+                onClick={() => {
+                  setParticipant("");
+                  setFrom("");
+                  setTo("");
+                }}
+              >
+                Reset filters
+              </button>
             </div>
           )}
-        </div>
-        <div className="library-footer">
-          <Users size={14} /> Every conversation is a chance to move something
-          forward.
-        </div>
+          <div className="nb-results" aria-live="polite">
+            {loading ? (
+              <p>Loading your meetings…</p>
+            ) : error ? (
+              <div>
+                <p>{error}</p>
+                <button className="nb-btn" onClick={() => setRetry(retry + 1)}>
+                  Try again
+                </button>
+              </div>
+            ) : noLocalRecords || !meetings.length ? (
+              <div className="nb-empty">
+                <div className="nb-ghost" aria-hidden="true">
+                  {["K", "A", "R"].map((c) => (
+                    <div key={c}>
+                      <b>{c}</b>
+                      <span />
+                    </div>
+                  ))}
+                </div>
+                <h2>
+                  {shared
+                    ? "No meetings shared with you yet"
+                    : section === "Voice Agent Meetings"
+                      ? "No voice agent meetings yet"
+                      : filtered
+                        ? "No meetings found"
+                        : "Looks like you haven't recorded a meeting yet"}
+                </h2>
+                <p>
+                  {shared
+                    ? "Meetings shared with you will appear here."
+                    : section === "Voice Agent Meetings"
+                      ? "Voice agent meetings will appear here."
+                      : filtered
+                        ? "Try another search or adjust your filters."
+                        : "Once you record your first meeting with Fireflies, it'll show up right here."}
+                </p>
+                <button className="nb-capture" onClick={() => setCreate(true)}>
+                  <Plus /> Capture
+                </button>
+              </div>
+            ) : (
+              <div className="nb-list">
+                {meetings.map((m) => (
+                  <Link key={m.id} href={`/meetings/${m.id}`}>
+                    <span className="nb-record">
+                      <Video />
+                    </span>
+                    <span>
+                      <strong>{m.title}</strong>
+                      <small>{m.participants.join(", ")}</small>
+                    </span>
+                    <time dateTime={m.meeting_date}>
+                      {m.meeting_date} · {Math.ceil(m.duration_seconds / 60)}{" "}
+                      min
+                    </time>
+                    <ChevronRight size={15} />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+        {fred && (
+          <FredPanel
+            section={section}
+            mobileOpen={mobileFred}
+            close={() => {
+              setFred(false);
+              setMobileFred(false);
+            }}
+            notify={setNotice}
+          />
+        )}
       </div>
+      {notice && (
+        <div className="toast" role="status">
+          {notice}
+          <button
+            aria-label="Dismiss notification"
+            onClick={() => setNotice("")}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
       {create && (
         <MeetingForm
           onClose={() => setCreate(false)}
           onSaved={(m) => router.push(`/meetings/${m.id}`)}
         />
       )}
-    </>
+    </NotebookFrame>
   );
 }
