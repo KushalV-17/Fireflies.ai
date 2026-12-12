@@ -152,206 +152,213 @@ export default function Detail({ id }: { id: string }) {
   if (!meeting) return <div className="page empty">Loading meeting…</div>;
   return (
     <>
-      <header className="topbar">
-        <Link href="/meetings">
-          <ArrowLeft size={15} /> My meetings
-        </Link>
-        <span className="demo-badge">
-          <span /> Meeting notebook
-        </span>
-      </header>
-      <div className="page detail">
-        <div className="detail-heading">
-          <div>
-            <div className="eyebrow">MEETING NOTEBOOK</div>
-            <h1>{meeting.title}</h1>
-            <div className="detail-meta">
-              <span>
-                <CalendarDays size={15} />
-                {meeting.meeting_date}
-              </span>
-              <span>
-                <Clock3 size={15} />
-                {timestamp(meeting.duration_seconds)}
-              </span>
-              <span>
-                <Users size={15} />
-                {meeting.participants.join(", ")}
-              </span>
-            </div>
-          </div>
-          <div className="heading-actions">
-            <button className="secondary" onClick={download}>
-              <Download size={15} /> Export
-            </button>
-            <button className="secondary" onClick={() => setEdit(true)}>
-              <Pencil size={15} /> Edit
-            </button>
-            <button
-              className="secondary danger"
-              aria-label="Delete meeting"
-              onClick={() => setConfirm(true)}
-            >
-              <Trash2 size={16} />
-            </button>
-          </div>
-        </div>
-        <div className="player">
-          <div className="player-art">
-            <span>✳</span>
+      <div className="nb-detail-scroll">
+        <div className="page detail">
+          <Link className="nb-back-link" href="/meetings">
+            <ArrowLeft size={15} />
+            My meetings
+          </Link>
+          <div className="detail-heading">
             <div>
-              <strong>Every word. All the context.</strong>
-              <small>Transcript preview · Placeholder player</small>
+              <h1>{meeting.title}</h1>
+              <div className="detail-meta">
+                <span>
+                  <CalendarDays size={15} />
+                  {meeting.meeting_date}
+                </span>
+                <span>
+                  <Clock3 size={15} />
+                  {timestamp(meeting.duration_seconds)}
+                </span>
+                <span>
+                  <Users size={15} />
+                  {meeting.participants.join(", ")}
+                </span>
+              </div>
             </div>
-            <div
-              className={`player-wave ${playing ? "playing" : ""}`}
-              aria-hidden="true"
-            >
-              ▂ ▅ ▃ ▇ ▄ ▆ ▃ ▅ ▇ ▄ ▂ ▅ ▃ ▆ ▄ ▂ ▅ ▃ ▇ ▄
+            <div className="heading-actions">
+              <button className="secondary" onClick={download}>
+                <Download size={15} /> Export
+              </button>
+              <button className="secondary" onClick={() => setEdit(true)}>
+                <Pencil size={15} /> Edit
+              </button>
+              <button
+                className="secondary danger"
+                aria-label="Delete meeting"
+                onClick={() => setConfirm(true)}
+              >
+                <Trash2 size={16} />
+              </button>
             </div>
           </div>
-          <div className="player-controls">
-            <button
-              className="play-button"
-              aria-label={playing ? "Pause" : "Play"}
-              onClick={() => {
-                if (time >= meeting.duration_seconds) setTime(0);
-                setPlaying(!playing);
-              }}
-            >
-              {playing ? <Pause size={18} /> : <Play size={18} />}
-            </button>
-            <span>{timestamp(time)}</span>
-            <input
-              aria-label="Seek meeting playback"
-              type="range"
-              min={0}
-              max={meeting.duration_seconds}
-              step={0.1}
-              value={time}
-              onChange={(e) => setTime(Number(e.target.value))}
-            />
-            <span>{timestamp(meeting.duration_seconds)}</span>
-            <span className="speed">1×</span>
-          </div>
-        </div>
-        <div className="notebook-grid">
-          <section className="panel summary-panel">
-            <div className="panel-header">
-              <span>
-                <Sparkles size={18} /> Summary
-              </span>
-              <span className="mock-label">Mock preview</span>
-            </div>
-            <div className="panel-content">
-              <div className="panel-section-title">
-                <h3>Overview</h3>
+          <div className="player">
+            <div className="player-art">
+              <FileText size={24} />
+              <div>
+                <strong>Transcript playback</strong>
+                <small>Simulated playback</small>
               </div>
-              <p className="overview">{meeting.summary.overview}</p>
-              <h3>Key topics</h3>
-              <div className="topics">
-                {meeting.summary.topics.map((t) => (
-                  <span key={t}>{t}</span>
-                ))}
+              <div
+                className={`player-wave ${playing ? "playing" : ""}`}
+                aria-hidden="true"
+              >
+                ▂ ▅ ▃ ▇ ▄ ▆ ▃ ▅ ▇ ▄ ▂ ▅ ▃ ▆ ▄ ▂ ▅ ▃ ▇ ▄
               </div>
-              <h3>Meeting outline</h3>
-              <div className="chapters">
-                {meeting.summary.chapters.map((c, i) => (
-                  <button key={i} onClick={() => setTime(c.start_seconds)}>
-                    <span>{timestamp(c.start_seconds)}</span>
-                    {c.title}
-                    <Play size={12} />
-                  </button>
-                ))}
-              </div>
-              <ActionItems
-                meetingId={meeting.id}
-                tasks={meeting.action_items}
-                onChange={(tasks) =>
-                  setMeeting({ ...meeting, action_items: tasks })
-                }
-                onError={setNotice}
-                onSuccess={setNotice}
-              />
             </div>
-          </section>
-          <section className="panel transcript-panel">
-            <div className="panel-header">
-              <span>
-                <FileText size={18} /> Transcript
-              </span>
-              <span className="subtle">{meeting.segments.length} segments</span>
-            </div>
-            <div className="transcript-search">
-              <Search size={16} />
-              <input
-                aria-label="Search transcript"
-                value={query}
-                placeholder="Search in transcript"
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setQuery(value);
-                  setMatch(0);
-                  const first =
-                    value.trim() &&
-                    meeting.segments.find((segment) =>
-                      segment.text
-                        .toLowerCase()
-                        .includes(value.trim().toLowerCase()),
-                    );
-                  if (first) {
-                    setTime(first.start_seconds);
-                    transcript.current
-                      ?.querySelector(`[data-segment="${first.id}"]`)
-                      ?.scrollIntoView({ block: "center", behavior: "smooth" });
-                  }
+            <div className="player-controls">
+              <button
+                className="play-button"
+                aria-label={playing ? "Pause" : "Play"}
+                onClick={() => {
+                  if (time >= meeting.duration_seconds) setTime(0);
+                  setPlaying(!playing);
                 }}
+              >
+                {playing ? <Pause size={18} /> : <Play size={18} />}
+              </button>
+              <span>{timestamp(time)}</span>
+              <input
+                aria-label="Seek meeting playback"
+                type="range"
+                min={0}
+                max={meeting.duration_seconds}
+                step={0.1}
+                value={time}
+                onChange={(e) => setTime(Number(e.target.value))}
               />
-              {query && (
-                <>
-                  <span className="subtle">
-                    {matches.length ? match + 1 : 0}/{matches.length}
-                  </span>
-                  <button
-                    aria-label="Previous match"
-                    onClick={() => nextMatch(-1)}
-                  >
-                    <ChevronUp size={14} />
-                  </button>
-                  <button aria-label="Next match" onClick={() => nextMatch(1)}>
-                    <ChevronDown size={14} />
-                  </button>
-                </>
-              )}
+              <span>{timestamp(meeting.duration_seconds)}</span>
+              <span className="speed">1×</span>
             </div>
-            <div className="transcript-lines" ref={transcript}>
-              {meeting.segments.map((s) => (
-                <button
-                  data-segment={s.id}
-                  key={s.id}
-                  className={`segment ${activeSegment?.id === s.id ? "active-segment" : ""}`}
-                  onClick={() => setTime(s.start_seconds)}
-                >
-                  <span
-                    className={`avatar color-${meeting.participants.indexOf(s.speaker) % 3}`}
-                  >
-                    {s.speaker
-                      .split(" ")
-                      .map((n) => n[0])
-                      .slice(0, 2)
-                      .join("")}
-                  </span>
-                  <span className="segment-content">
-                    <span className="segment-header">
-                      <strong>{s.speaker}</strong>
-                      <time>{timestamp(s.start_seconds)}</time>
+          </div>
+          <div className="notebook-grid">
+            <section className="panel summary-panel">
+              <div className="panel-header">
+                <span>
+                  <Sparkles size={18} /> Summary
+                </span>
+                <span className="mock-label">Mock preview</span>
+              </div>
+              <div className="panel-content">
+                <div className="panel-section-title">
+                  <h3>Overview</h3>
+                </div>
+                <p className="overview">{meeting.summary.overview}</p>
+                <h3>Key topics</h3>
+                <div className="topics">
+                  {meeting.summary.topics.map((t) => (
+                    <span key={t}>{t}</span>
+                  ))}
+                </div>
+                <h3>Meeting outline</h3>
+                <div className="chapters">
+                  {meeting.summary.chapters.map((c, i) => (
+                    <button key={i} onClick={() => setTime(c.start_seconds)}>
+                      <span>{timestamp(c.start_seconds)}</span>
+                      {c.title}
+                      <Play size={12} />
+                    </button>
+                  ))}
+                </div>
+                <ActionItems
+                  meetingId={meeting.id}
+                  tasks={meeting.action_items}
+                  onChange={(tasks) =>
+                    setMeeting({ ...meeting, action_items: tasks })
+                  }
+                  onError={setNotice}
+                  onSuccess={setNotice}
+                />
+              </div>
+            </section>
+            <section className="panel transcript-panel">
+              <div className="panel-header">
+                <span>
+                  <FileText size={18} /> Transcript
+                </span>
+                <span className="subtle">
+                  {meeting.segments.length} segments
+                </span>
+              </div>
+              <div className="transcript-search">
+                <Search size={16} />
+                <input
+                  aria-label="Search transcript"
+                  value={query}
+                  placeholder="Search in transcript"
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setQuery(value);
+                    setMatch(0);
+                    const first =
+                      value.trim() &&
+                      meeting.segments.find((segment) =>
+                        segment.text
+                          .toLowerCase()
+                          .includes(value.trim().toLowerCase()),
+                      );
+                    if (first) {
+                      setTime(first.start_seconds);
+                      transcript.current
+                        ?.querySelector(`[data-segment="${first.id}"]`)
+                        ?.scrollIntoView({
+                          block: "center",
+                          behavior: "smooth",
+                        });
+                    }
+                  }}
+                />
+                {query && (
+                  <>
+                    <span className="subtle">
+                      {matches.length ? match + 1 : 0}/{matches.length}
                     </span>
-                    <span className="segment-text">{highlighted(s.text)}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
+                    <button
+                      aria-label="Previous match"
+                      onClick={() => nextMatch(-1)}
+                    >
+                      <ChevronUp size={14} />
+                    </button>
+                    <button
+                      aria-label="Next match"
+                      onClick={() => nextMatch(1)}
+                    >
+                      <ChevronDown size={14} />
+                    </button>
+                  </>
+                )}
+              </div>
+              <div className="transcript-lines" ref={transcript}>
+                {meeting.segments.map((s) => (
+                  <button
+                    data-segment={s.id}
+                    key={s.id}
+                    className={`segment ${activeSegment?.id === s.id ? "active-segment" : ""}`}
+                    onClick={() => setTime(s.start_seconds)}
+                  >
+                    <span
+                      className={`avatar color-${meeting.participants.indexOf(s.speaker) % 3}`}
+                    >
+                      {s.speaker
+                        .split(" ")
+                        .map((n) => n[0])
+                        .slice(0, 2)
+                        .join("")}
+                    </span>
+                    <span className="segment-content">
+                      <span className="segment-header">
+                        <strong>{s.speaker}</strong>
+                        <time>{timestamp(s.start_seconds)}</time>
+                      </span>
+                      <span className="segment-text">
+                        {highlighted(s.text)}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
         </div>
       </div>
       {edit && (

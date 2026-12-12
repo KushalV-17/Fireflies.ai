@@ -10,6 +10,16 @@
   color-scheme: dark;
   --line: #29292b;
   --fg: #d3d2d8;
+  --ink: #ecebef;
+  --muted: #a6a5ad;
+  --border: var(--line);
+  --bg: #131314;
+  --surface: #1b1b1d;
+  --raised: #27272a;
+  --pale: #231f38;
+  --purple: #aaa0ff;
+  --purple-dark: #5730cc;
+  --action: #6b3bee;
 }
 .nb svg {
   flex-shrink: 0;
@@ -19,7 +29,7 @@
 .nb a {
   cursor: pointer;
 }
-.nb :where(button) {
+.nb :where(button:not(.detail button, .modal button)) {
   background: none;
   color: inherit;
   border: 0;
@@ -34,7 +44,7 @@
   filter: brightness(1.2);
   color: #eee;
 }
-.nb input:not([type="date"]) {
+.nb :is(.nb-channel-search, .nb-find, .nb-compose) input {
   background: transparent;
   border: 0;
   color: var(--fg);
@@ -262,7 +272,7 @@
   top: -3px;
 }
 .nb .nb-capture {
-  background: #6b3bee;
+  background: var(--action);
   color: white;
   padding: 6px 11px;
   border-radius: 5px;
@@ -679,4 +689,196 @@
     max-height: 35vh;
     overflow: auto;
   }
+}
+
+/* Meeting notes, editors and dialogs share the notebook's surface hierarchy. */
+.nb-detail-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.nb .detail {
+  width: 100%;
+  max-width: 1440px;
+  padding: clamp(16px, 2vw, 30px);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.nb-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+.nb-back-link:hover {
+  color: var(--purple);
+}
+.nb .detail h1 {
+  font-size: clamp(21px, 2vw, 28px);
+  font-weight: 600;
+}
+.nb .detail-meta,
+.nb .hint,
+.nb .empty,
+.nb .subtle,
+.nb .player-art small,
+.nb .detail .panel-section-title > span,
+.nb .segment-header time,
+.nb .task p.completed {
+  color: var(--muted);
+}
+.nb .panel,
+.nb .player,
+.nb .modal {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+}
+.nb .modal {
+  border-color: #414145;
+  box-shadow: 0 24px 65px #0008;
+}
+.nb .modal::backdrop {
+  background: #0009;
+}
+.nb .panel-header,
+.nb .modal-actions,
+.nb .task {
+  border-color: var(--line);
+}
+.nb .player-art {
+  min-height: 72px;
+  padding: 18px 20px;
+}
+.nb .player-art > svg,
+.nb .panel-header svg,
+.nb .chapters svg,
+.nb .text-button {
+  color: var(--purple);
+}
+.nb .player-wave {
+  color: #72679f;
+  overflow: hidden;
+}
+.nb .player-art strong,
+.nb .segment-header strong {
+  color: var(--ink);
+}
+.nb .player-controls,
+.nb .transcript-search {
+  background: var(--bg);
+  color: var(--muted);
+  border-color: var(--line);
+}
+.nb .play-button,
+.nb .primary {
+  color: white;
+  background: var(--action);
+  border-color: transparent;
+  box-shadow: none;
+}
+.nb .primary:hover,
+.nb .play-button:hover {
+  background: var(--purple-dark);
+}
+.nb .secondary,
+.nb .speed,
+.nb .mock-label,
+.nb .topics > span,
+.nb .task-assignee {
+  background: var(--raised);
+  color: var(--fg);
+  border-color: #39393c;
+}
+.nb .primary,
+.nb .secondary {
+  border-radius: 5px;
+}
+.nb .danger,
+.nb .error {
+  color: #f59da6;
+}
+.nb .primary.delete {
+  background: #a63e4c;
+}
+.nb .player-controls input,
+.nb .task input {
+  accent-color: var(--action);
+}
+.nb .overview,
+.nb .segment-text,
+.nb .task p,
+.nb .chapters button {
+  color: var(--fg);
+  font-size: 13px;
+}
+.nb .chapters button > span,
+.nb .icon-tile {
+  background: var(--pale);
+  color: var(--purple);
+}
+.nb .task > button {
+  color: var(--muted);
+}
+.nb .segment:hover,
+.nb .secondary:hover {
+  background: var(--raised);
+}
+.nb .active-segment {
+  background: var(--pale) !important;
+  border-color: #473d66;
+}
+.nb .segment mark {
+  background: #665024;
+  color: #ffebba;
+}
+.nb .transcript-lines {
+  scrollbar-color: #434346 var(--surface);
+}
+.nb .modal :is(input:not([type="file"]), textarea),
+.nb .task-editor input,
+.nb .filter-panel :is(input, select),
+.nb select option {
+  background: var(--bg);
+  border: 1px solid #404045;
+  color: var(--ink);
+  border-radius: 5px;
+}
+.nb input::placeholder,
+.nb textarea::placeholder {
+  color: #939298;
+}
+.nb :is(input, textarea, select, button, a):focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+.nb .modal label.upload {
+  border-color: #605778;
+  color: var(--purple);
+}
+.nb .modal input[type="file"] {
+  background: transparent;
+  color: var(--muted);
+}
+.nb .toast {
+  background: var(--raised);
+  border: 1px solid #46464a;
+  color: var(--ink);
+}
+.nb .detail .avatar {
+  border-color: var(--line);
+}
+.nb .detail .color-0 {
+  background: #352c49;
+  color: #d5c3ff;
+}
+.nb .detail .color-1 {
+  background: #243949;
+  color: #b2d7ed;
+}
+.nb .detail .color-2 {
+  background: #3c332a;
+  color: #e7cdb5;
 }
