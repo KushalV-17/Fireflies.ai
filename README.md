@@ -161,3 +161,11 @@ Open /signup to create an account, then sign in at /signin. Each account has a p
 SQLite adds users, login sessions, and meeting ownership automatically at startup. Existing meetings are preserved as unassigned records and are excluded from account libraries. New accounts begin with an empty library. Existing sample records remain available in the database for development.
 
 For HTTPS deployment set COOKIE_SECURE=true, configure CORS_ORIGINS to the exact frontend origin, and expose the frontend and API on the same site for cookie authentication. The local default uses localhost for both services. Sign-in and registration allow 15 attempts per minute per client address in each API process.
+
+The assignment runs in demo mode by default (AUTH_MODE=demo). It assumes Alex Morgan is logged in, opens the workspace directly, and assigns unowned sample meetings to that demo user. Live bots, speech recognition, integrations, collaboration, and authentication are marked Coming Soon. The previously implemented account system can be enabled with AUTH_MODE=accounts.
+
+### Optional AI summaries
+
+Export OPENAI_API_KEY in the backend process environment and optionally OPENAI_SUMMARY_MODEL (defaults to gpt-4o-mini), then restart the API. Environment example files are templates and are not loaded automatically.
+
+Open a meeting and click Generate AI summary. After confirmation, the saved transcript is sent to OpenAI. A valid response replaces the overview and topics and is labelled AI generated. Chapters and action items are preserved. Missing credentials, timeouts, and invalid responses leave the saved summary intact. New meetings continue to receive a local preview. Provider usage is billed to your API account.

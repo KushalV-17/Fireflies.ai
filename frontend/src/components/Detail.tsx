@@ -22,15 +22,25 @@ import {
 import { api } from "@/lib/api";
 import { MeetingDetail, timestamp } from "@/lib/types";
 import MeetingForm from "./MeetingForm";
+import useTranscriptSpeech from "./useTranscriptSpeech";
 import ActionItems from "./ActionItems";
 export default function Detail({ id }: { id: string }) {
   const [meeting, setMeeting] = useState<MeetingDetail | null>(null);
   const [error, setError] = useState("");
+  const [generating, setGenerating] = useState(false);
   const [edit, setEdit] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [time, setTime] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const {
+    time,
+    playing,
+    error: voiceError,
+    seek,
+    toggle,
+  } = useTranscriptSpeech(
+    meeting?.segments ?? [],
+    meeting?.duration_seconds ?? 0,
+  );
   const [query, setQuery] = useState("");
   const [match, setMatch] = useState(0);
   const [notice, setNotice] = useState("");
@@ -54,21 +64,6 @@ export default function Detail({ id }: { id: string }) {
       active = false;
     };
   }, [id, retry]);
-  useEffect(() => {
-    if (!playing || !meeting) return;
-    const timer = setInterval(
-      () =>
-        setTime((t) => {
-          if (t + 0.25 >= meeting.duration_seconds) {
-            setPlaying(false);
-            return meeting.duration_seconds;
-          }
-          return t + 0.25;
-        }),
-      250,
-    );
-    return () => clearInterval(timer);
-  }, [playing, meeting]);
   const activeSegment = meeting?.segments.find(
     (s) => time >= s.start_seconds && time < s.end_seconds,
   );
@@ -91,7 +86,7 @@ export default function Detail({ id }: { id: string }) {
     if (!matches.length) return;
     const index = (match + direction + matches.length) % matches.length;
     setMatch(index);
-    setTime(matches[index].start_seconds);
+    seek(matches[index].start_seconds);
     transcript.current
       ?.querySelector(`[data-segment="${matches[index].id}"]`)
       ?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -197,7 +192,7 @@ export default function Detail({ id }: { id: string }) {
               <FileText size={24} />
               <div>
                 <strong>Transcript playback</strong>
-                <small>Simulated playback</small>
+                <small>Read aloud · Browser voice</small>
               </div>
               <div
                 className={`player-wave ${playing ? "playing" : ""}`}
@@ -210,10 +205,7 @@ export default function Detail({ id }: { id: string }) {
               <button
                 className="play-button"
                 aria-label={playing ? "Pause" : "Play"}
-                onClick={() => {
-                  if (time >= meeting.duration_seconds) setTime(0);
-                  setPlaying(!playing);
-                }}
+                onClick={toggle}
               >
                 {playing ? <Pause size={18} /> : <Play size={18} />}
               </button>
@@ -225,23 +217,63 @@ export default function Detail({ id }: { id: string }) {
                 max={meeting.duration_seconds}
                 step={0.1}
                 value={time}
-                onChange={(e) => setTime(Number(e.target.value))}
+                onChange={(e) => seek(Number(e.target.value))}
               />
               <span>{timestamp(meeting.duration_seconds)}</span>
               <span className="speed">1×</span>
             </div>
           </div>
+          {voiceError && (
+            <p className="error" role="alert">
+              {voiceError}
+            </p>
+          )}
           <div className="notebook-grid">
             <section className="panel summary-panel">
               <div className="panel-header">
                 <span>
                   <Sparkles size={18} /> Summary
                 </span>
-                <span className="mock-label">Mock preview</span>
+                <button
+                  className="secondary small"
+                  disabled={generating}
+                  onClick={async () => {
+                    if (
+                      !window.confirm(
+                        "Send this meeting’s transcript to OpenAI to generate a summary?",
+                      )
+                    )
+                      return;
+                    setGenerating(true);
+                    try {
+                      const updated = await api<MeetingDetail>(
+                        `/api/meetings/${id}/summary`,
+                        { method: "POST" },
+                      );
+                      setMeeting((current) =>
+                        current
+                          ? { ...current, summary: updated.summary }
+                          : current,
+                      );
+                      setNotice("AI summary saved.");
+                    } catch (error) {
+                      setNotice((error as Error).message);
+                    } finally {
+                      setGenerating(false);
+                    }
+                  }}
+                >
+                  {generating ? "Generating…" : "Generate AI summary"}
+                </button>
               </div>
               <div className="panel-content">
                 <div className="panel-section-title">
                   <h3>Overview</h3>
+                  <span className="mock-label">
+                    {meeting.summary.source === "ai"
+                      ? "AI generated"
+                      : "Local preview"}
+                  </span>
                 </div>
                 <p className="overview">{meeting.summary.overview}</p>
                 <h3>Key topics</h3>
@@ -253,7 +285,7 @@ export default function Detail({ id }: { id: string }) {
                 <h3>Meeting outline</h3>
                 <div className="chapters">
                   {meeting.summary.chapters.map((c, i) => (
-                    <button key={i} onClick={() => setTime(c.start_seconds)}>
+                    <button key={i} onClick={() => seek(c.start_seconds)}>
                       <span>{timestamp(c.start_seconds)}</span>
                       {c.title}
                       <Play size={12} />
@@ -298,7 +330,7 @@ export default function Detail({ id }: { id: string }) {
                           .includes(value.trim().toLowerCase()),
                       );
                     if (first) {
-                      setTime(first.start_seconds);
+                      seek(first.start_seconds);
                       transcript.current
                         ?.querySelector(`[data-segment="${first.id}"]`)
                         ?.scrollIntoView({
@@ -334,7 +366,7 @@ export default function Detail({ id }: { id: string }) {
                     data-segment={s.id}
                     key={s.id}
                     className={`segment ${activeSegment?.id === s.id ? "active-segment" : ""}`}
-                    onClick={() => setTime(s.start_seconds)}
+                    onClick={() => seek(s.start_seconds)}
                   >
                     <span
                       className={`avatar color-${meeting.participants.indexOf(s.speaker) % 3}`}

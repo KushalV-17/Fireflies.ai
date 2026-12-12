@@ -10,7 +10,8 @@ from app.services.transcript import parse_transcript
 
 
 @pytest.fixture
-def client(tmp_path):
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("AUTH_MODE", "accounts")
     auth_attempts.clear()
     engine = make_engine(f"sqlite:///{tmp_path / 'test.db'}")
     Base.metadata.create_all(engine)
@@ -243,3 +244,66 @@ def test_authentication_and_account_isolation(client):
         == 200
     )
     assert len(http.get("/api/meetings").json()) == 1
+
+
+def test_default_demo_workspace(client, monkeypatch):
+    http, _ = client
+    monkeypatch.setenv("AUTH_MODE", "demo")
+    http.post("/api/auth/signout")
+    assert http.get("/api/auth/me").json()["name"] == "Alex Morgan"
+    assert http.post("/api/meetings", json=PAYLOAD).status_code == 201
+    assert len(http.get("/api/meetings").json()) == 1
+
+
+def test_optional_ai_summary(client, monkeypatch):
+    import httpx
+
+    from app.services import llm
+
+    http, _ = client
+    meeting = http.post("/api/meetings", json=PAYLOAD).json()
+    url = f"/api/meetings/{meeting['id']}/summary"
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    assert http.post(url).status_code == 422
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    payloads = []
+
+    def request(self, url, **kwargs):
+        payloads.append(kwargs["json"])
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "content": '{"overview":"A concise overview.","topics":["Planning"]}'
+                        }
+                    }
+                ]
+            },
+        )
+
+    monkeypatch.setattr(httpx.Client, "post", request)
+    # Call the service directly so the mocked outbound client does not intercept TestClient.
+    _, factory = client
+    from app.models import Meeting
+
+    with factory() as db:
+        result = llm.generate_summary(db.get(Meeting, meeting["id"]))
+    assert result.overview == "A concise overview."
+    assert payloads[0]["store"] is False
+    monkeypatch.undo()
+    monkeypatch.setenv("AUTH_MODE", "accounts")
+    monkeypatch.setattr(llm, "generate_summary", lambda meeting: result)
+    updated = http.post(url).json()
+    assert updated["summary"]["source"] == "ai"
+    assert updated["summary"]["topics"] == ["Planning"]
+    assert updated["action_items"] == meeting["action_items"]
+
+    def fail(meeting):
+        raise httpx.ReadTimeout("timeout")
+
+    monkeypatch.setattr(llm, "generate_summary", fail)
+    assert http.post(url).status_code == 502
+    assert http.get(f"/api/meetings/{meeting['id']}").json()["summary"] == updated["summary"]

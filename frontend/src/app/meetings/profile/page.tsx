@@ -13,6 +13,7 @@ export default function Profile() {
   return (
     <section className="profile-page">
       <h1>Your profile</h1>
+      <p>Default demo user · Authentication Coming Soon</p>
       {user && (
         <dl>
           <dt>Name</dt>

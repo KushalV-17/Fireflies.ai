@@ -23,6 +23,11 @@ async def lifespan(app):
                 text("ALTER TABLE meetings ADD COLUMN owner_id INTEGER REFERENCES users(id)")
             )
             connection.execute(text("CREATE INDEX ix_meetings_owner_id ON meetings(owner_id)"))
+    if "source" not in {c["name"] for c in inspect(engine).get_columns("summaries")}:
+        with engine.begin() as connection:
+            connection.execute(
+                text("ALTER TABLE summaries ADD COLUMN source VARCHAR NOT NULL DEFAULT 'local'")
+            )
     if os.getenv("SEED_DATA", "true").lower() == "true":
         seed()
     yield

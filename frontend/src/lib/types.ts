@@ -21,6 +21,7 @@ export type Meeting = {
 export type MeetingDetail = Meeting & {
   segments: Segment[];
   summary: {
+    source: "local" | "ai";
     overview: string;
     topics: string[];
     chapters: { title: string; start_seconds: number }[];

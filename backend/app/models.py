@@ -58,6 +58,7 @@ class Summary(Base):
     meeting_id: Mapped[int] = mapped_column(
         ForeignKey("meetings.id", ondelete="CASCADE"), unique=True
     )
+    source: Mapped[str] = mapped_column(default="local")
     overview: Mapped[str] = mapped_column(Text)
     topics_json: Mapped[str] = mapped_column(Text)
     chapters_json: Mapped[str] = mapped_column(Text)

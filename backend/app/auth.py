@@ -7,11 +7,11 @@ import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
 from .database import get_db
-from .models import LoginSession, User
+from .models import LoginSession, Meeting, User
 
 router = APIRouter(prefix="/api/auth")
 COOKIE = "workspace_session"
@@ -48,6 +48,21 @@ def hash_password(password, salt=None):
 
 
 def current_user(request: Request, db=Depends(get_db)):
+    if os.getenv("AUTH_MODE", "demo") == "demo":
+        user = db.scalar(select(User).where(User.email == "alex.demo@example.test"))
+        if not user:
+            user = User(
+                name="Alex Morgan", email="alex.demo@example.test", password_hash="demo-disabled"
+            )
+            db.add(user)
+            try:
+                db.commit()
+            except IntegrityError:
+                db.rollback()
+                user = db.scalar(select(User).where(User.email == "alex.demo@example.test"))
+        db.execute(update(Meeting).where(Meeting.owner_id.is_(None)).values(owner_id=user.id))
+        db.commit()
+        return user
     token = request.cookies.get(COOKIE, "")
     session = db.get(LoginSession, hashlib.sha256(token.encode()).hexdigest())
     if not session or session.expires_at <= time.time():
@@ -99,9 +114,13 @@ def signup(data: Registration, response: Response, db=Depends(get_db)):
 @router.post("/signin")
 def signin(data: Credentials, response: Response, db=Depends(get_db)):
     user = db.scalar(select(User).where(User.email == data.email))
-    stored = user.password_hash if user else hash_password("dummy-password")
+    stored = (
+        user.password_hash
+        if user and ":" in user.password_hash
+        else hash_password("dummy-password")
+    )
     candidate = hash_password(data.password, stored.split(":")[0])
-    if not user or not hmac.compare_digest(candidate, stored):
+    if not user or ":" not in user.password_hash or not hmac.compare_digest(candidate, stored):
         raise HTTPException(401, "Email or password is incorrect.")
     return start_session(user, response, db)
 

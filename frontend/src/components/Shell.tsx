@@ -36,7 +36,6 @@ export default function Shell({ children }: { children: ReactNode }) {
       .then(setUser)
       .catch((e) => {
         setAuthError(e.message);
-        router.replace("/signin");
       });
   }, [router]);
   const selection = 0;
@@ -58,11 +57,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   return (
     <NotebookFrame
       user={user}
-      signout={async () => {
-        await api("/api/auth/signout", { method: "POST" });
-        router.replace("/signin");
-        router.refresh();
-      }}
+      notify={notify}
       capture={capture}
       search={() => {
         setSearchOpen(true);

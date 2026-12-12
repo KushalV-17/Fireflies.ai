@@ -54,6 +54,7 @@ def serialize(meeting, detail=True):
             ],
             summary=dict(
                 overview=meeting.summary.overview,
+                source=meeting.summary.source,
                 topics=json.loads(meeting.summary.topics_json),
                 chapters=json.loads(meeting.summary.chapters_json),
             ),

@@ -17,6 +17,8 @@ import {
   X,
 } from "lucide-react";
 import Brand from "./Brand";
+import LandingNavigation from "./LandingNavigation";
+import FredAnimation from "./FredAnimation";
 
 const capabilities = [
   {
@@ -57,49 +59,35 @@ function Fred({ small = false }: { small?: boolean }) {
 
 export default function Landing() {
   const [menu, setMenu] = useState(false);
-  const [announcement, setAnnouncement] = useState(true);
+  const [footerNotice, setFooterNotice] = useState("");
+
   return (
     <div className="landing">
-      {announcement && (
-        <div className="announcement">
-          <span className="new-label">NEW</span>
-          <span>
-            Your conversations, now all in one place.{" "}
-            <Link href="/meetings">
-              Explore your workspace <ArrowRight size={14} />
-            </Link>
-          </span>
-          <button
-            aria-label="Dismiss announcement"
-            onClick={() => setAnnouncement(false)}
-          >
-            <X size={17} />
-          </button>
-        </div>
-      )}
+      <div className="reference-sky" aria-hidden="true">
+        {Array.from({ length: 65 }, (_, i) => (
+          <i
+            key={i}
+            style={{
+              left: ((i * 37) % 100) + "%",
+              top: ((i * 19) % 100) + "%",
+              animationDelay: -(i % 8) + "s",
+            }}
+          />
+        ))}
+      </div>
       <header className="landing-nav">
         <Brand />
-        <nav
-          aria-label="Main navigation"
-          className={menu ? "landing-links expanded" : "landing-links"}
-        >
-          <a href="#product" onClick={() => setMenu(false)}>
-            Product <ChevronDown size={13} />
-          </a>
-          <a href="#workflow" onClick={() => setMenu(false)}>
-            How it works <ChevronDown size={13} />
-          </a>
-          <a href="#features" onClick={() => setMenu(false)}>
-            Features <ChevronDown size={13} />
-          </a>
-          <a href="#questions" onClick={() => setMenu(false)}>
-            Resources <ChevronDown size={13} />
-          </a>
-        </nav>
+        <LandingNavigation
+          mobileOpen={menu}
+          closeMobile={() => setMenu(false)}
+        />
         <div className="landing-nav-actions">
           <Link href="/meetings" className="login-link">
             Open workspace
           </Link>
+          <a href="#workspace-preview" className="reference-demo">
+            Request Demo
+          </a>
           <Link href="/meetings" className="glow-button nav-cta">
             Get started <ArrowRight size={15} />
           </Link>
@@ -114,38 +102,24 @@ export default function Landing() {
         </div>
       </header>
       <section className="landing-hero" id="product">
-        <div className="hero-glow" />
-        <div className="hero-label">
-          <span /> BE PRESENT. WE’LL KEEP THE NOTES.
-        </div>
         <h1>
           <span className="meet-fred">
-            Meet Fred <Fred small />
+            Meet Fred <FredAnimation small />
           </span>
-          Your AI teammate
-          <br className="hero-desktop-break" /> for{" "}
-          <span className="gradient-word">meetings.</span>
+          <span>
+            Your AI Teammate For <span className="gradient-word">Meetings</span>
+          </span>
         </h1>
-        <p>
-          Good conversations move work forward.
-          <br />
-          Keep every insight, decision, and next step in one place.
-        </p>
         <div className="hero-actions">
           <Link href="/meetings" className="glow-button">
             Get started for free <ArrowRight size={19} />
           </Link>
           <a href="#workspace-preview" className="glass-button">
-            <Play size={16} fill="currentColor" /> Explore the workspace
+            Request Demo
           </a>
         </div>
-        <div className="hero-footnote">
-          <span>
-            <Check size={13} /> No credit card needed
-          </span>
-          <span>
-            <Check size={13} /> Ready-to-explore demo
-          </span>
+        <div className="reference-animation">
+          <FredAnimation />
         </div>
         <div className="product-frame" id="workspace-preview">
           <div className="preview-chrome">
@@ -362,30 +336,55 @@ export default function Landing() {
         </div>
       </section>
       <section className="landing-faq" id="questions">
-        <div className="section-eyebrow">A LITTLE MORE CONTEXT</div>
-        <h2>Frequently asked questions</h2>
-        {[
-          {
-            q: "What can I do in this workspace?",
-            a: "Browse meetings, search transcripts, explore summaries and chapters, manage meeting details, and track action items. The demo includes fictional meetings so you can explore immediately.",
-          },
-          {
-            q: "Do I need an account?",
-            a: "This assignment demo uses one default user. Open the workspace to get started without signing up.",
-          },
-          {
-            q: "Does it transcribe real meetings?",
-            a: "This demo accepts existing transcripts. Summaries are local mock previews, and the player simulates playback. Live transcription and external AI services are not connected.",
-          },
-        ].map((f) => (
-          <details key={f.q}>
-            <summary>
-              {f.q}
-              <PlusIcon />
-            </summary>
-            <p>{f.a}</p>
-          </details>
-        ))}
+        <h2>Frequently Asked Questions</h2>
+        <div className="reference-faq-list">
+          {[
+            {
+              q: "What is Fireflies?",
+              a: "This Fireflies-inspired workspace brings meeting transcripts, summaries, and action items together.",
+            },
+            {
+              q: "What is an AI assistant for work?",
+              a: "An assistant helps turn conversations into useful notes and next steps. This project supports optional AI summaries from saved transcripts.",
+            },
+            {
+              q: "What products does this workspace offer?",
+              a: "Browse and manage meetings, import TXT or VTT transcripts, search by speaker or text, explore summaries, and track action items.",
+            },
+            {
+              q: "How can I explore this meeting workspace?",
+              a: "Choose Get Started to open the demo as Alex Morgan. Sample meetings are included.",
+            },
+            {
+              q: "What are AI Skills?",
+              a: "The Generate AI summary action creates an overview and topics when the backend has an OpenAI API key. Additional AI skills are Coming Soon.",
+            },
+            {
+              q: "What are Voice Agents?",
+              a: "Voice agents and live meeting bots are Coming Soon.",
+            },
+            {
+              q: "What tools does this workspace work with?",
+              a: "TXT and VTT transcript imports work now. Zoom, Google Meet, calendar, and CRM integrations are Coming Soon.",
+            },
+            {
+              q: "Does this workspace connect with other AI tools?",
+              a: "Optional summary generation uses OpenAI. More AI provider integrations are Coming Soon.",
+            },
+            {
+              q: "Where is my meeting data stored?",
+              a: "The app stores meetings in its configured SQLite database. Generating an AI summary sends that transcript to OpenAI after confirmation.",
+            },
+          ].map((f) => (
+            <details key={f.q}>
+              <summary>
+                {f.q}
+                <PlusIcon />
+              </summary>
+              <p>{f.a}</p>
+            </details>
+          ))}
+        </div>
       </section>
       <section className="landing-final">
         <Fred />
@@ -399,12 +398,93 @@ export default function Landing() {
           Get started for free <ArrowRight size={18} />
         </Link>
       </section>
-      <footer className="landing-footer">
-        <Brand />
-        <span>Meeting workspace · Full stack assignment</span>
-        <Link href="/meetings">
-          Open workspace <ArrowRight size={14} />
-        </Link>
+      <footer className="landing-footer" aria-label="Site footer">
+        <div className="footer-grid">
+          <div className="footer-about">
+            <Brand />
+            <p>A place for your conversations, notes, and next steps.</p>
+            <span>Educational Fireflies clone</span>
+          </div>
+          <nav aria-label="Footer workspace links">
+            <h3>Workspace</h3>
+            <Link href="/meetings">My meetings</Link>
+            <Link href="/meetings/profile">Demo profile</Link>
+            <a href="#features">Features</a>
+            <a href="#workflow">How it works</a>
+          </nav>
+          <nav aria-label="Footer resources">
+            <h3>Resources</h3>
+            <a href="#questions">Frequently asked questions</a>
+            <a
+              href="https://github.com/KushalV-17/Fireflies.ai"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Source code <ArrowRight size={13} />
+            </a>
+            <a
+              href="https://github.com/KushalV-17/Fireflies.ai#readme"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Setup guide <ArrowRight size={13} />
+            </a>
+          </nav>
+          <div className="footer-upcoming">
+            <h3>Coming Soon</h3>
+            {[
+              "Live meeting bot",
+              "Speech-to-text",
+              "Integrations",
+              "Team & sharing",
+              "Authentication",
+            ].map((label) => (
+              <button
+                key={label}
+                onClick={() => setFooterNotice(label + " — Coming Soon")}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {footerNotice && (
+          <div className="footer-status" role="status">
+            {footerNotice}
+            <button
+              aria-label="Dismiss footer notice"
+              onClick={() => setFooterNotice("")}
+            >
+              <X size={16} />
+            </button>
+          </div>
+        )}
+        <div className="footer-information">
+          <details>
+            <summary>Privacy & data</summary>
+            <p>
+              Meetings and transcripts are stored in the app’s configured
+              database. The default demo workspace is shared. Choosing Generate
+              AI summary sends the selected transcript to OpenAI after
+              confirmation. Use fictional data when exploring this demo.
+            </p>
+          </details>
+          <details>
+            <summary>About this project</summary>
+            <p>
+              This is an educational clone built for a full stack assignment.
+              Fireflies branding and animation assets belong to their respective
+              owners. This project is independently developed and has no
+              affiliation with Fireflies.ai.
+            </p>
+          </details>
+        </div>
+        <div className="footer-bottom">
+          <span>
+            © {new Date().getFullYear()} Meeting Workspace. Educational project.
+          </span>
+          <a href="#product">Back to top ↑</a>
+        </div>
       </footer>
     </div>
   );

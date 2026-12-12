@@ -127,3 +127,27 @@ def delete_task(task_id: int, user=Depends(current_user), db: Session = Depends(
     db.delete(task)
     db.commit()
     return Response(status_code=204)
+
+
+@router.post("/meetings/{meeting_id}/summary")
+def ai_summary(meeting_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
+    import json
+
+    import httpx
+
+    from ..services.llm import generate_summary
+
+    meeting = find(db, meeting_id, user)
+    try:
+        result = generate_summary(meeting)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    except (httpx.HTTPError, KeyError, IndexError, TypeError):
+        raise HTTPException(
+            502, "AI generation failed. Your saved summary is unchanged. Try again later."
+        ) from None
+    meeting.summary.overview = result.overview
+    meeting.summary.topics_json = json.dumps(result.topics)
+    meeting.summary.source = "ai"
+    db.commit()
+    return serialize(meeting)
