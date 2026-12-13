@@ -9,6 +9,60 @@ export default function useTranscriptSpeech(
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState("");
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [choices, setChoices] = useState<Record<string, string>>({});
+  const speakers = [...new Set(segments.map((segment) => segment.speaker))];
+  useEffect(() => {
+    if (!("speechSynthesis" in window)) return;
+    function load() {
+      const all = window.speechSynthesis.getVoices();
+      const natural = all.filter(
+        (v) =>
+          /^en[-_]/i.test(v.lang) &&
+          !/Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Junior|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Kathy|Princess|Ralph/i.test(
+            v.name,
+          ),
+      );
+      function quality(v: SpeechSynthesisVoice) {
+        if (/Natural|Neural|Premium|Enhanced/i.test(v.name)) return 0;
+        if (/Google.*English|Microsoft.*Online/i.test(v.name)) return 1;
+        if (
+          /Samantha|Daniel|Karen|Moira|Tessa|Alex|Serena|Arthur/i.test(v.name)
+        )
+          return 2;
+        return 3;
+      }
+      const ranked = natural.sort(
+        (a, b) => quality(a) - quality(b) || a.name.localeCompare(b.name),
+      );
+      const unique = ranked.filter(
+        (voice, index) =>
+          ranked.findIndex(
+            (v) =>
+              v.name.replace(/\s*\((Enhanced|Premium|Compact)\)/gi, "") ===
+              voice.name.replace(/\s*\((Enhanced|Premium|Compact)\)/gi, ""),
+          ) === index,
+      );
+      setVoices(unique);
+    }
+    const frame = requestAnimationFrame(load);
+    window.speechSynthesis.addEventListener("voiceschanged", load);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.speechSynthesis.removeEventListener("voiceschanged", load);
+    };
+  }, []);
+  function voiceFor(speaker: string) {
+    return (
+      voices.find((voice) => voice.voiceURI === choices[speaker]) ||
+      voices[speakers.indexOf(speaker) % voices.length]
+    );
+  }
+  function chooseVoice(speaker: string, voice: string) {
+    stop();
+    setChoices((current) => ({ ...current, [speaker]: voice }));
+  }
+  const progressTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const position = useRef(0);
   const generation = useRef(0);
   const speaking = useRef(false);
@@ -17,7 +71,12 @@ export default function useTranscriptSpeech(
     typeof window !== "undefined" &&
     "speechSynthesis" in window &&
     "SpeechSynthesisUtterance" in window;
+  function clearProgress() {
+    if (progressTimer.current !== null) clearInterval(progressTimer.current);
+    progressTimer.current = null;
+  }
   function stop() {
+    clearProgress();
     generation.current += 1;
     speaking.current = false;
     if (available()) window.speechSynthesis.cancel();
@@ -66,7 +125,10 @@ export default function useTranscriptSpeech(
       const text = remainder.slice(0, end);
       const speech = new SpeechSynthesisUtterance(text);
       utterance.current = speech;
-      const voice = window.speechSynthesis.getVoices().find((v) => v.default);
+      const voice = voiceFor(segment.speaker);
+      speech.pitch = 1;
+      speech.rate = 0.96;
+      speech.volume = 1;
       if (voice) {
         speech.voice = voice;
         speech.lang = voice.lang;
@@ -74,15 +136,54 @@ export default function useTranscriptSpeech(
       const start =
         segment.start_seconds + (offset / segment.text.length) * length;
       update(start);
-      speech.onboundary = (event) => {
-        if (run === generation.current)
-          update(
-            segment.start_seconds +
-              ((offset + event.charIndex) / segment.text.length) * length,
+      const finish =
+        segment.start_seconds + ((offset + end) / segment.text.length) * length;
+      const words = text.trim().split(/\s+/).length;
+      let charactersPerSecond =
+        text.length / Math.max(0.4, words / ((155 * speech.rate) / 60));
+      let anchorCharacter = 0;
+      let anchorTime = 0;
+      let started = false;
+      const startProgress = () => {
+        if (started || run !== generation.current) return;
+        started = true;
+        anchorTime = performance.now();
+        clearProgress();
+        // Some voices omit boundary events. Interpolate progress between events,
+        // and use the utterance end event as the authoritative completion.
+        progressTimer.current = setInterval(() => {
+          if (run !== generation.current) return;
+          const characters = Math.min(
+            end * 0.98,
+            anchorCharacter +
+              ((performance.now() - anchorTime) / 1000) * charactersPerSecond,
           );
+          const progress =
+            segment.start_seconds +
+            ((offset + characters) / segment.text.length) * length;
+          update(Math.max(position.current, Math.min(finish, progress)));
+        }, 50);
+      };
+      speech.onstart = startProgress;
+      speech.onboundary = (event) => {
+        if (run !== generation.current) return;
+        startProgress();
+        const character = Math.max(0, Math.min(end, event.charIndex));
+        if (character > 0 && event.elapsedTime > 0)
+          charactersPerSecond = character / event.elapsedTime;
+        anchorCharacter = character;
+        anchorTime = performance.now();
+        update(
+          Math.max(
+            position.current,
+            segment.start_seconds +
+              ((offset + character) / segment.text.length) * length,
+          ),
+        );
       };
       speech.onend = () => {
         if (run !== generation.current) return;
+        clearProgress();
         const nextOffset = offset + end;
         const nextTime =
           nextOffset >= segment.text.length
@@ -93,6 +194,7 @@ export default function useTranscriptSpeech(
       };
       speech.onerror = (event) => {
         if (run !== generation.current) return;
+        clearProgress();
         speaking.current = false;
         setPlaying(false);
         if (event.error !== "canceled" && event.error !== "interrupted")
@@ -117,10 +219,21 @@ export default function useTranscriptSpeech(
   useEffect(
     () => () => {
       generation.current += 1;
+      if (progressTimer.current !== null) clearInterval(progressTimer.current);
       if (typeof window !== "undefined" && "speechSynthesis" in window)
         window.speechSynthesis.cancel();
     },
     [],
   );
-  return { time, playing, error, seek, toggle };
+  return {
+    time,
+    playing,
+    error,
+    seek,
+    toggle,
+    voices,
+    speakers,
+    voiceFor,
+    chooseVoice,
+  };
 }

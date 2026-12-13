@@ -1,0 +1,12 @@
+Alex Morgan: Welcome to our product launch planning meeting. Today we need to confirm the release scope, review the upload experience, and agree on the next steps.
+Jamie Reed: The transcript upload flow is ready for review. Users can paste text or upload a TXT or VTT file, then open the meeting to explore its summary and transcript.
+Taylor Brooks: I tested the search experience. Searching for a participant or a phrase makes it easier to find the right meeting and jump to a relevant moment.
+Alex Morgan: Let us keep this release focused on meeting management, transcript search, spoken playback, summaries, and action items.
+Jamie Reed: I will test the upload feature with a new transcript tomorrow and check that the meeting title and participants are saved correctly.
+Taylor Brooks: I will review the spoken playback for all three speakers and confirm that pausing and seeking work as expected.
+Alex Morgan: We agreed that live meeting bots, speech-to-text transcription, integrations, and team sharing will display Coming Soon.
+Jamie Reed: The optional AI summary action should use the existing transcript. If the provider is unavailable, the saved summary should remain available.
+Taylor Brooks: Action: Prepare a short demonstration showing transcript upload, search, playback, and task completion before Friday.
+Alex Morgan: I will review the final demonstration on Thursday afternoon. We will consider the release ready when these core workflows pass.
+Jamie Reed: One more decision. We will use fictional participant names and sample meeting content for the demonstration.
+Taylor Brooks: That covers everything. Our next review is Thursday, and each person has a clear follow-up task.

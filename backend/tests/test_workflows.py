@@ -250,7 +250,7 @@ def test_default_demo_workspace(client, monkeypatch):
     http, _ = client
     monkeypatch.setenv("AUTH_MODE", "demo")
     http.post("/api/auth/signout")
-    assert http.get("/api/auth/me").json()["name"] == "Alex Morgan"
+    assert http.get("/api/auth/me").json()["name"] == "Aaditi Vithal"
     assert http.post("/api/meetings", json=PAYLOAD).status_code == 201
     assert len(http.get("/api/meetings").json()) == 1
 

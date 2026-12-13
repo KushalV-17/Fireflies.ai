@@ -52,7 +52,7 @@ def current_user(request: Request, db=Depends(get_db)):
         user = db.scalar(select(User).where(User.email == "alex.demo@example.test"))
         if not user:
             user = User(
-                name="Alex Morgan", email="alex.demo@example.test", password_hash="demo-disabled"
+                name="Aaditi Vithal", email="alex.demo@example.test", password_hash="demo-disabled"
             )
             db.add(user)
             try:
@@ -60,6 +60,7 @@ def current_user(request: Request, db=Depends(get_db)):
             except IntegrityError:
                 db.rollback()
                 user = db.scalar(select(User).where(User.email == "alex.demo@example.test"))
+        user.name = "Aaditi Vithal"
         db.execute(update(Meeting).where(Meeting.owner_id.is_(None)).values(owner_id=user.id))
         db.commit()
         return user

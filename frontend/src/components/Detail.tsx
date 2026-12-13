@@ -27,6 +27,8 @@ import ActionItems from "./ActionItems";
 export default function Detail({ id }: { id: string }) {
   const [meeting, setMeeting] = useState<MeetingDetail | null>(null);
   const [error, setError] = useState("");
+  const [summaryConfirm, setSummaryConfirm] = useState(false);
+  const summaryDialog = useRef<HTMLDialogElement>(null);
   const [generating, setGenerating] = useState(false);
   const [edit, setEdit] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -35,6 +37,10 @@ export default function Detail({ id }: { id: string }) {
     time,
     playing,
     error: voiceError,
+    voices,
+    speakers,
+    voiceFor,
+    chooseVoice,
     seek,
     toggle,
   } = useTranscriptSpeech(
@@ -82,6 +88,27 @@ export default function Detail({ id }: { id: string }) {
   useEffect(() => {
     if (confirm) deleteDialog.current?.showModal();
   }, [confirm]);
+  useEffect(() => {
+    if (summaryConfirm) summaryDialog.current?.showModal();
+  }, [summaryConfirm]);
+  async function generateSummary() {
+    if (generating) return;
+    setSummaryConfirm(false);
+    setGenerating(true);
+    try {
+      const updated = await api<MeetingDetail>(`/api/meetings/${id}/summary`, {
+        method: "POST",
+      });
+      setMeeting((current) =>
+        current ? { ...current, summary: updated.summary } : current,
+      );
+      setNotice("AI summary saved.");
+    } catch (error) {
+      setNotice((error as Error).message);
+    } finally {
+      setGenerating(false);
+    }
+  }
   function nextMatch(direction: number) {
     if (!matches.length) return;
     const index = (match + direction + matches.length) % matches.length;
@@ -192,7 +219,7 @@ export default function Detail({ id }: { id: string }) {
               <FileText size={24} />
               <div>
                 <strong>Transcript playback</strong>
-                <small>Read aloud · Browser voice</small>
+                <small>Read aloud · Speaker voices</small>
               </div>
               <div
                 className={`player-wave ${playing ? "playing" : ""}`}
@@ -228,6 +255,38 @@ export default function Detail({ id }: { id: string }) {
               {voiceError}
             </p>
           )}
+          <details className="speaker-voice-settings">
+            <summary>Speaker voices</summary>
+            <p>
+              Choose a clear voice for each speaker. Enhanced and natural voices
+              appear first.
+            </p>
+            {speakers.map((speaker) => (
+              <label key={speaker}>
+                {speaker}
+                <select
+                  aria-label={"Voice for " + speaker}
+                  value={voiceFor(speaker)?.voiceURI || ""}
+                  onChange={(event) => chooseVoice(speaker, event.target.value)}
+                >
+                  {!voices.length && (
+                    <option value="">Default browser voice</option>
+                  )}
+                  {voices.map((voice) => (
+                    <option key={voice.voiceURI} value={voice.voiceURI}>
+                      {voice.name} · {voice.lang}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            {voices.length < speakers.length && (
+              <p>
+                Your browser has fewer natural English voices than speakers.
+                Install additional system voices for more distinct narration.
+              </p>
+            )}
+          </details>
           <div className="notebook-grid">
             <section className="panel summary-panel">
               <div className="panel-header">
@@ -237,31 +296,7 @@ export default function Detail({ id }: { id: string }) {
                 <button
                   className="secondary small"
                   disabled={generating}
-                  onClick={async () => {
-                    if (
-                      !window.confirm(
-                        "Send this meeting’s transcript to OpenAI to generate a summary?",
-                      )
-                    )
-                      return;
-                    setGenerating(true);
-                    try {
-                      const updated = await api<MeetingDetail>(
-                        `/api/meetings/${id}/summary`,
-                        { method: "POST" },
-                      );
-                      setMeeting((current) =>
-                        current
-                          ? { ...current, summary: updated.summary }
-                          : current,
-                      );
-                      setNotice("AI summary saved.");
-                    } catch (error) {
-                      setNotice((error as Error).message);
-                    } finally {
-                      setGenerating(false);
-                    }
-                  }}
+                  onClick={() => setSummaryConfirm(true)}
                 >
                   {generating ? "Generating…" : "Generate AI summary"}
                 </button>
@@ -403,6 +438,57 @@ export default function Detail({ id }: { id: string }) {
             setNotice("Meeting details saved.");
           }}
         />
+      )}
+      {summaryConfirm && (
+        <dialog
+          ref={summaryDialog}
+          className="modal ai-summary-confirm"
+          aria-labelledby="ai-summary-title"
+          aria-describedby="ai-summary-description"
+          onCancel={() => setSummaryConfirm(false)}
+        >
+          <div className="modal-title">
+            <span className="icon-tile">
+              <Sparkles size={24} />
+            </span>
+            <button
+              aria-label="Close summary confirmation"
+              onClick={() => setSummaryConfirm(false)}
+            >
+              <X size={18} />
+            </button>
+          </div>
+          <h2 id="ai-summary-title">Generate an AI summary?</h2>
+          <p id="ai-summary-description">
+            Send this meeting’s transcript to OpenAI to generate an overview and
+            key topics.
+          </p>
+          <div className="ai-summary-note">
+            <FileText size={18} />
+            <span>{meeting.title}</span>
+          </div>
+          <p className="hint">
+            Your saved overview and topics will be replaced after successful
+            generation.
+          </p>
+          <div className="modal-actions">
+            <button
+              autoFocus
+              className="secondary"
+              onClick={() => setSummaryConfirm(false)}
+            >
+              Cancel
+            </button>
+            <button
+              className="primary"
+              disabled={generating}
+              onClick={generateSummary}
+            >
+              <Sparkles size={16} />
+              Generate summary
+            </button>
+          </div>
+        </dialog>
       )}
       {confirm && (
         <dialog

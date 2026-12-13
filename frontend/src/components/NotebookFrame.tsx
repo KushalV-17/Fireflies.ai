@@ -68,6 +68,8 @@ export default function NotebookFrame({
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
   const profile = pathname === "/meetings/profile";
+  const showMeetingSidebar =
+    pathname === "/meetings" || /^\/meetings\/\d+$/.test(pathname);
   const initials = user.name
     .split(" ")
     .map((word) => word[0])
@@ -150,68 +152,72 @@ export default function NotebookFrame({
             <UserRound />
           </Link>
         </aside>
-        {drawer && (
+        {showMeetingSidebar && drawer && (
           <button
             className="nb-backdrop"
             aria-label="Close navigation"
             onClick={() => setDrawer(false)}
           />
         )}
-        <aside
-          className={"nb-channels " + (drawer ? "shown" : "")}
-          aria-label="Workspace sidebar"
-        >
-          <div className="nb-workspace-heading">
-            <span>Personal workspace</span>
-            <button
-              title="Close sidebar"
-              className="nb-close-sidebar"
-              onClick={() => setDrawer(false)}
-            >
-              <X size={16} />
-            </button>
-          </div>
-          <div className="nb-links">
-            <button className="nb-sidebar-capture" onClick={importTranscript}>
-              <Plus />
-              Add meeting
-            </button>
-            <Link
-              href="/meetings"
-              aria-current={!profile ? "page" : undefined}
-              className={!profile ? "active" : ""}
-              onClick={() => setDrawer(false)}
-            >
-              <Hash />
-              My Meetings
-            </Link>
-            <button
-              onClick={() => {
-                setDrawer(false);
-                search();
-              }}
-            >
-              <Search />
-              Search meetings
-            </button>
-            <button onClick={importTranscript}>
-              <Upload />
-              Import transcript
-            </button>
-          </div>
-          <div className="nb-sidebar-bottom">
-            <p>Demo workspace</p>
-          </div>
-        </aside>
+        {showMeetingSidebar && (
+          <aside
+            className={"nb-channels " + (drawer ? "shown" : "")}
+            aria-label="Workspace sidebar"
+          >
+            <div className="nb-workspace-heading">
+              <span>Personal workspace</span>
+              <button
+                title="Close sidebar"
+                className="nb-close-sidebar"
+                onClick={() => setDrawer(false)}
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="nb-links">
+              <button className="nb-sidebar-capture" onClick={importTranscript}>
+                <Plus />
+                Add meeting
+              </button>
+              <Link
+                href="/meetings"
+                aria-current={!profile ? "page" : undefined}
+                className={!profile ? "active" : ""}
+                onClick={() => setDrawer(false)}
+              >
+                <Hash />
+                My Meetings
+              </Link>
+              <button
+                onClick={() => {
+                  setDrawer(false);
+                  search();
+                }}
+              >
+                <Search />
+                Search meetings
+              </button>
+              <button onClick={importTranscript}>
+                <Upload />
+                Import transcript
+              </button>
+            </div>
+            <div className="nb-sidebar-bottom">
+              <p>Demo workspace</p>
+            </div>
+          </aside>
+        )}
         <main className="nb-main">
           <header className="nb-header">
-            <button
-              className="nb-menu"
-              aria-label="Open navigation"
-              onClick={() => setDrawer(true)}
-            >
-              <Menu />
-            </button>
+            {showMeetingSidebar && (
+              <button
+                className="nb-menu"
+                aria-label="Open navigation"
+                onClick={() => setDrawer(true)}
+              >
+                <Menu />
+              </button>
+            )}
             <h1>{profile ? "Profile" : "Meetings"}</h1>
             <button aria-label="Find meetings" onClick={search}>
               <Search />

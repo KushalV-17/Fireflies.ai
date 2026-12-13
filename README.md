@@ -162,7 +162,7 @@ SQLite adds users, login sessions, and meeting ownership automatically at startu
 
 For HTTPS deployment set COOKIE_SECURE=true, configure CORS_ORIGINS to the exact frontend origin, and expose the frontend and API on the same site for cookie authentication. The local default uses localhost for both services. Sign-in and registration allow 15 attempts per minute per client address in each API process.
 
-The assignment runs in demo mode by default (AUTH_MODE=demo). It assumes Alex Morgan is logged in, opens the workspace directly, and assigns unowned sample meetings to that demo user. Live bots, speech recognition, integrations, collaboration, and authentication are marked Coming Soon. The previously implemented account system can be enabled with AUTH_MODE=accounts.
+The assignment runs in demo mode by default (AUTH_MODE=demo). It assumes Aaditi Vithal is logged in, opens the workspace directly, and assigns unowned sample meetings to that demo user. Live bots, speech recognition, integrations, collaboration, and authentication are marked Coming Soon. The previously implemented account system can be enabled with AUTH_MODE=accounts.
 
 ### Optional AI summaries
 

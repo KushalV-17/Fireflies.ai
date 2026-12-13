@@ -353,7 +353,7 @@ export default function Landing() {
             },
             {
               q: "How can I explore this meeting workspace?",
-              a: "Choose Get Started to open the demo as Alex Morgan. Sample meetings are included.",
+              a: "Choose Get Started to open the demo as Aaditi Vithal. Sample meetings are included.",
             },
             {
               q: "What are AI Skills?",
